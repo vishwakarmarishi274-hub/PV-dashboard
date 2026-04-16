@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PV Monitoring Dashboard</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    body { margin: 0; font-family: 'Segoe UI'; background: #0b132b; color: #e0e7ff; }
+
+    header { text-align: center; padding: 20px; background: #020617; }
+    header h1 { color: #22d3ee; margin: 0; }
+
+    .chart-box {
+      margin: 20px;
+      background: #1e293b;
+      padding: 20px;
+      border-radius: 15px;
+    }
+
+    h3 { margin-bottom: 10px; }
+
+    canvas {
+      background: transparent;
+    }
+
+    .final {
+      text-align: center;
+      margin-top: 10px;
+      color: #22d3ee;
+      font-weight: bold;
+    }
+
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>⚡ Real Time Monitoring of PV Module Using IoT and WSN Technologies</h1>
+</header>
+
+<div class="chart-box">
+  <h3>Voltage vs Time</h3>
+  <canvas id="voltageChart"></canvas>
+  <div id="vFinal" class="final"></div>
+</div>
+
+<div class="chart-box">
+  <h3>Current vs Time</h3>
+  <canvas id="currentChart"></canvas>
+  <div id="cFinal" class="final"></div>
+</div>
+
+<div class="chart-box">
+  <h3>Power vs Time</h3>
+  <canvas id="powerChart"></canvas>
+  <div id="pFinal" class="final"></div>
+</div>
+
+<div class="chart-box">
+  <h3>Temperature vs Time</h3>
+  <canvas id="tempChart"></canvas>
+  <div id="tFinal" class="final"></div>
+</div>
+
+<div class="chart-box">
+  <h3>Energy vs Time</h3>
+  <canvas id="energyChart"></canvas>
+  <div id="eFinal" class="final"></div>
+</div>
+
+<script>
+const channelID = " 3152075";
+const apiKey = "7D4G2ZXTHZ3CA1O4";
+const url = `https://api.thingspeak.com/channels/${channelID}/feeds.json?api_key=${apiKey}&results=20`;
+
+let charts = {};
+
+async function fetchData() {
+  const res = await fetch(url);
+  const data = await res.json();
+
+  if (!data.feeds) return;
+
+  const feeds = data.feeds;
+
+  const labels = feeds.map(f => new Date(f.created_at).toLocaleTimeString());
+
+  const voltage = feeds.map(f => Number(f.field1) || 0);
+  const current = feeds.map(f => Number(f.field2) || 0);
+  const power = feeds.map(f => Number(f.field3) || 0);
+  const temp = feeds.map(f => Number(f.field4) || 0);
+  const energy = feeds.map(f => Number(f.field5) || 0);
+
+  createChart('voltageChart', 'Voltage (V)', labels, voltage);
+  createChart('currentChart', 'Current (A)', labels, current);
+  createChart('powerChart', 'Power (W)', labels, power);
+  createChart('tempChart', 'Temperature (°C)', labels, temp);
+  createChart('energyChart', 'Energy (kWh)', labels, energy);
+
+  document.getElementById('vFinal').innerText = 'Final Voltage: ' + voltage.at(-1) + ' V';
+  document.getElementById('cFinal').innerText = 'Final Current: ' + current.at(-1) + ' A';
+  document.getElementById('pFinal').innerText = 'Final Power: ' + power.at(-1) + ' W';
+  document.getElementById('tFinal').innerText = 'Final Temp: ' + temp.at(-1) + ' °C';
+  document.getElementById('eFinal').innerText = 'Final Energy: ' + energy.at(-1) + ' kWh';
+}
+
+function createChart(id, label, labels, data) {
+  const ctx = document.getElementById(id).getContext('2d');
+
+  if (charts[id]) charts[id].destroy();
+
+  charts[id] = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: labels,
+      datasets: [{
+        label: label,
+        data: data,
+        borderWidth: 2,
+        fill: true
+      }]
+    },
+    options: {
+      plugins: {
+        legend: { display: true }
+      }
+    }
+  });
+}
+
+fetchData();
+setInterval(fetchData, 15000);
+</script>
+
+</body>
+</html>
